@@ -64,27 +64,41 @@ Built for Kasim — a senior engineer with a data-viz background who maintains s
 ## Architecture at a Glance
 
 ```
-Multi-module Android (16 modules) — "Now in Android" style
+Multi-module Android (18 modules built, 7 planned) — "Now in Android" style
+
+BUILT:
 :app              → Compose host, Hilt DI, NavigationBar, Screen-based overlay nav
 :core:model        → Pure Kotlin domain models (Reading, Session, Pid, Vehicle…)
-:core:designsystem → Theme (Color.kt, Type.kt, Theme.kt, Shape.kt) + reusable components
+:core:designsystem → Theme + reusable components (NotchedPanel, StatusDot, AngularToggle…)
 :core:database     → Room entities + DAOs (ReadingDao, SessionDao, DtcDao, ThresholdRuleDao…)
 :core:obd          → ELM327 AT protocol engine + Bluetooth/WiFi transports
 :core:data         → Repositories + RecordingManager + Hilt DI modules
 :core:rules        → RuleEvaluator + OperatingStateClassifier + OutlierDetector
 :core:testing      → MockDataSource for off-car development
-:feature:garage    → Vehicle list, add/delete, hero card
-:feature:sessions  → Session library (sparklines, badges, pills, recency) + Record FAB
-:feature:sessiondetail → Doorway cards (Charts, DTC, Compare, Export)
-:feature:charts    → Chart Explorer (Vico time-series, cursor, toolbar, threshold bands)
-:feature:trends    → Per-vehicle health trends (tile grid, range selector, attention list)
-:feature:settings  → Settings list + navigates to separate RulesScreen
-:feature:recording → Live recording (hazard banner, timer, metric tiles, Stop & Save) — NEW
-:feature:channels  → Channel Set (PID toggles, rate meter, presets) — NEW
-:feature:dtc       → DTC + Freeze Frame (dynamic list, rule-colored cells, legend) — NEW
+:feature:onboarding → 3-step welcome flow (Welcome → Add Vehicle → Pair Adapter)
+:feature:garage    → Vehicle list, hero card, Connect & Record, health snapshot
+:feature:sessions  → Session library (sparklines, notched cards, recency) + Record FAB
+:feature:sessiondetail → Doorway cards (Charts, DTC, Compare, Export) + stats grid
+:feature:charts    → Chart Explorer (Vico time-series, threshold bands, cursor overlay, WOT markers)
+:feature:trends    → Per-vehicle health trends (tile grid, segmented range, attention list)
+:feature:settings  → Settings + Rules screens
+:feature:recording → Live recording (hazard banner, timer, tile grid, Stop & Save)
+:feature:channels  → Channel Set (PID toggles, rate meter, presets)
+:feature:dtc       → DTC + Freeze Frame (expandable, rule-colored cells, legend)
+
+PLANNED (PRD v2.0):
+:core:forecast     → Issue Forecast engine (regression + CUSUM)
+:core:can          → ECUMaster CAN data source (Phase 5, separate branch)
+:feature:vehicledetail → Rich per-vehicle surface
+:feature:liveview  → Tiles/Gauges/Graph live monitoring
+:feature:maintenance → Service history, reminders, attachments
+:feature:specs     → Versioned alignment/suspension spec store
+:feature:buildlog  → Build entries, parts list, gallery, PDF+QR export
 ```
 
 **Data flow:** OBD adapter → `Elm327DataSource` → `VehicleDataSource` → Repo → ViewModel (`StateFlow`) → Compose UI. Room persistence throughout. Hilt DI everywhere.
+
+**New deps (when phases begin):** OSMDroid (maps), ZXing (QR), Room FTS5 (search)
 
 ---
 
@@ -179,27 +193,33 @@ Every screen: composable → hiltViewModel() → collectAsStateWithLifecycle() �
 
 | Screen | Status | Notes |
 |---|---|---|
-| Garage | ✅ | Hero card, rows, long-press delete, Connect→Channels |
-| Channel Set | ✅ | PID toggles, rate meter, presets, Start Recording |
-| Recording Live | ✅ | Hazard banner, timer, tiles, sparkline, Stop→SessionDetail |
-| Sessions | ✅ | Real RPM sparklines, badges, pills, recency, FAB |
-| Session Detail | ✅ | Doorway cards wired, Export file picker, stats grid |
-| Chart Explorer | ⚠️ | Vico renders (default blue), cursor+drag, toolbar. PID colors deferred |
-| DTC | ✅ | Dynamic from DB, expand/collapse, rule-colored cells |
-| Trends | ✅ | Range selector filters data, tile grid, attention list |
-| Settings | ✅ | Adapter hero, grouped list → Rules navigates |
-| Rules | ✅ | Band bars, gate chips, toggles, Add Rule |
+| Garage | ✅ | Hero card, rows, long-press delete, app bar, PrimaryButton |
+| Channel Set | ✅ | PID toggles, rate meter, presets, PrimaryButton |
+| Recording Live | ✅ | Hazard banner, timer, series-color dots, Stop & Save |
+| Sessions | ✅ | Notched cards, sparklines, badges, pills, recency, notched FAB |
+| Session Detail | ✅ | Doorway cards (shared DoorwayCard), stats grid, compare picker |
+| Chart Explorer | ✅ | Threshold bands, cursor overlay, WOT markers, angular toggles, y-axis labels |
+| DTC | ✅ | Expandable list, rule-colored left-edge bars, freeze-frame grid |
+| Trends | ✅ | SegmentedControl, tile grid, attention list |
+| Settings | ✅ | Adapter hero, grouped list with icons → Rules navigates |
+| Rules | ✅ | Band bars, gate chips, toggles, Add Rule, explanation text |
+| Onboarding | ✅ | 3-step flow (Welcome → Add Vehicle → Pair Adapter) |
 
-**DB:** 6 sessions, vehicle "E46 330i". Session #1 has 44 readings (RPM/COOLANT_TEMP/VEHICLE_SPEED/THROTTLE_POSITION). Sessions #2-6 are empty (recording tests).
+**Design system:** Archivo downloadable font, NotchedPanel with amber cut accent, StatusDot/Pill/TelltaleLabel, MetricReadout, SectionLabel, AngularToggle, SegmentedControl, PrimaryButton/GhostButton, DoorwayCard.
+
+**DB:** 6 sessions, vehicle "E46 330i". Session #1 has 44 readings (RPM/COOLANT_TEMP/VEHICLE_SPEED/THROTTLE_POSITION).
 
 **Tests:** 63 unit tests across model, database, testing, obd, rules modules.
 
-**Remaining work (in priority order):**
-1. Session overlay/compare logic (doorway exists, no implementation)
-2. Chart cursor scrubbing with real data resolution (spike needed)
-3. Chart per-PID Vico line colors (API investigation)
-4. Onboarding/welcome flow (module shell only)
-5. DTC freeze-frame with real data (currently mock grid)
+**Next (PRD v2.0 Phase 1 remaining):**
+1. Per-vehicle connection profiles (G2)
+2. Guided setup wizard (G4)
+3. Auto-record dependent PIDs (G3)
+4. Spec FK wiring in Session (E5 passive)
+
+**Phase 2 (The Moat):** GPS map panel (OSMDroid), in-log bookmarks, RPM×load heatmap, scatter chart
+**Phase 3 (Ownership):** Service history, reminders, spec store, live monitoring
+**Phase 4 (Build Docs + Forecast):** Build log, Issue Forecast engine, session comparison
 
 ---
 

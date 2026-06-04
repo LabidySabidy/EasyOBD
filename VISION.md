@@ -1,83 +1,80 @@
 # Vision — EasyOBD
 
-> Loaded at session start. The agent uses this to ground every decision in *what the app is supposed to be*.
+> Updated for PRD v2.0. Loaded at session start. The agent uses this to ground every decision in *what the app is supposed to be*.
 
 ## What this app is
-A native Android app that connects to a standard OBD-II adapter, records full-resolution diagnostic sessions from the owner's cars, and turns that data into best-in-class interactive visualizations and rule-based health insight — reviewed after the drive.
+A native Android app that connects to a standard OBD-II adapter (or, in future, an ECUMaster ECU over CAN), records full-resolution diagnostic sessions from the owner's cars, and turns that data into best-in-class interactive post-session visualizations, rule-based health insight, predictive statistical forecasting, and a complete per-vehicle ownership record — versioned alignment/suspension specs, service history, build log, parts list, and shareable build sheet.
 
 ## Who it's for
-Kasim — a senior software engineer, data-visualization practitioner (Tableau/Power BI background), who owns and maintains several BMWs and friends' cars. Secondary: a few enthusiast friends who may use it on their own cars.
+Kasim — a senior software engineer, data-visualization practitioner (Tableau/Power BI background), enthusiast car builder and maintainer who owns and maintains several BMWs, a 350Z, and friends' cars. Secondary: a few enthusiast friends.
 
 ## What problem it solves
-"I need to diagnose a car dropping into limp mode under sustained wide-open throttle. Consumer OBD apps (Torque, Car Scanner) are visually dated and analysis-shallow; pro tuning tools (HP Tuners, MoTeC i2) are analytically deep but dense and unapproachable. I want consumer-grade polish wrapping pro-grade analytical depth."
+"I need to diagnose a car dropping into limp mode under sustained wide-open throttle. I want to correlate setup changes with data changes. I need to remember what parts are installed, when the oil was changed, and what the alignment specs were last season. Consumer OBD apps (Torque, Car Scanner) are visually dated and analysis-shallow; pro tuning tools (HP Tuners, MoTeC i2) are analytically deep but dense and unapproachable. No consumer app combines diagnostic depth with ownership tracking. I want one tool for both the phone and the wrench."
 
 ## How a user gets value
-Connect OBD-II adapter → record a drive → open the session → explore interactive multi-axis time-series charts with synchronized cursors, threshold bands, scenario comparisons, and an RPM×load heatmap → get plain-language health insight from a rule-based engine → track component health trends over time per vehicle.
+Connect OBD-II adapter → record a drive → open the session → explore interactive multi-axis time-series charts with synchronized cursors, threshold bands, scenario comparisons, GPS-linked map, and RPM×load heatmap → get plain-language health insight from a rule-based engine + predictive statistical forecasting → track component health trends over time → cross-reference telemetry against versioned alignment/suspension specs → maintain complete service history and build documentation — all local, all offline.
+
+## Feature pillars (v2.0)
+
+1. **The Moat — Post-session interactive analysis.** Synchronized multi-chart cursor, linked-region zoom, multi-axis time-series, scatter, threshold-banded charts, RPM×load heatmap, LTTB downsampling, GPS-linked map cursor, side-by-side session comparison.
+
+2. **Issue Forecast — Predictive statistical health engine.** Linear regression trend detection + CUSUM drift detection over session history per PID per operating state. Projects time-to-threshold breach in sessions.
+
+3. **Spec Store with Session Cross-Link.** Versioned alignment and suspension spec blocks (camber, toe, caster, spring rates, ride height, tire/offset) cross-linked to data sessions so setup changes are directly correlated with telemetry changes.
+
+4. **Complete Ownership Record.** Service history, maintenance reminders, receipt/photo/PDF attachments, build log, parts list with costs, vehicle gallery, shareable build-sheet PDF + QR — the layer missing from every analytical OBD tool.
+
+5. **Secondary: Live Monitoring.** Tiles / Gauges / Graph multi-representation live view, gauge editor, push-button tiles, per-channel alarms.
 
 ## What it's not
-- **Not a live driving dashboard / HUD** — record-then-review, not a gauge cluster
+- **Not a live driving dashboard / HUD** — record-then-review is primary; live view is secondary
 - **Not a tuning/flashing tool** — read-only diagnostics
 - **Not a commercial product** — personal tool and craft project
 - **Not a cloud service** — local-first, single-device, no accounts
-- **Not manufacturer-specific** — generic OBD-II (SAE J1979) only in v1
+- **Not manufacturer-specific** — generic OBD-II (SAE J1979) only in v1; ECUMaster CAN in future branch
 - **Not a drift-telemetry app** — not targeting motorsport lap analysis
 
-## Success looks like
-- A reproducible diagnosis of the E46 M54B30 limp-at-WOT within 3 recorded sessions
-- App is installable via APK on the owner's phone and usable without instruction
-- Session recording survives screen-off, backgrounding, and adapter disconnects without data loss
-- A new car can be added by dropping in a profile JSON — no code changes
-
 ## Current phase
-**Phase 0 — Foundations.** Module skeleton, Material 3 dark-default theme, NavigationSuiteScaffold with 4 tabs, Room database, VehicleDataSource interface + MockDataSource. *Goal: the shell navigates, dark theme reads "instrument cluster," and placeholder numerics use the tabular data font.*
+**Phase 1 — Record→Review Core.** Recording, session library, session detail with doorway cards, Chart Explorer with cursor and threshold bands, DTC with freeze frame, Garage, Channel Set, Settings, Rules, Trends, Onboarding. 63 tests green. Build clean.
 
-## Architecture
+## Architecture (v2.0)
 
-**Components:**
+**Existing (built):**
 - `:app` — Compose host, nav graph, DI wiring, theme application
-- `:core:model` — pure Kotlin domain models (Reading, Session, Vehicle, Pid, Dtc, Rule…)
-- `:core:designsystem` — Material 3 theme, color, typography, shapes, reusable components
+- `:core:model` — pure Kotlin domain models
+- `:core:designsystem` — Material 3 dark theme, color, typography, shapes, reusable components
 - `:core:database` — Room entities, DAOs, type converters, migrations
 - `:core:obd` — transport + ELM327 protocol + VehicleDataSource implementations
-- `:core:data` — repositories (single source of truth), profile loading
-- `:core:rules` — threshold rules engine + outlier/anomaly detection
+- `:core:data` — repositories, RecordingManager
+- `:core:rules` — threshold rules engine + operating-state classifier + outlier detection
 - `:core:testing` — MockDataSource, ReplayDataSource, fixtures
-- `:feature:onboarding` — welcome, add vehicle, pair adapter, permissions
-- `:feature:garage` — vehicle list, add/switch, vehicle detail
+- `:feature:onboarding` — 3-step welcome flow
+- `:feature:garage` — vehicle list, add/switch, vehicle detail stub
 - `:feature:sessions` — recording control + session library
 - `:feature:sessiondetail` — session overview, DTC/freeze-frame, export
-- `:feature:charts` — Chart Explorer: multi-axis time-series, scatter, heatmap
+- `:feature:charts` — Chart Explorer with cursor, threshold bands
 - `:feature:trends` — per-vehicle component health trends
 - `:feature:settings` — connection, data, appearance, about
+- `:feature:recording` — live recording screen
+- `:feature:channels` — PID toggle config
+- `:feature:dtc` — DTC + freeze frame details
 
-**Data flow:** Bluetooth/WiFi OBD adapter → `Elm327DataSource` (serializing actor, one-command-at-a-time) → `VehicleDataSource` interface → Repository → ViewModel (StateFlow) → Compose UI. All persistence through Room; profiles and rulesets as bundled JSON assets seeded at first launch.
+**Planned (not built):**
+- `:core:forecast` — Issue Forecast engine: session summary computation, linear regression, CUSUM drift detection, insight generation
+- `:core:can` — ECUMaster CAN data source (Phase 5, separate branch)
+- `:feature:vehicledetail` — rich per-vehicle surface (service, specs, build, gallery)
+- `:feature:liveview` — multi-representation live monitoring (Tiles/Gauges/Graph)
+- `:feature:maintenance` — service history, reminders, attachments
+- `:feature:specs` — alignment + suspension versioned spec store
+- `:feature:buildlog` — build entries, gallery, parts list, build sheet PDF+QR
 
-**Key tech choices:** Kotlin, Jetpack Compose + Material 3 1.4.0, Room, Hilt DI, MPAndroidChart (baseline) + custom views (synchronized cursor, RPM×load heatmap), Navigation Compose 2.9.x, kotlinx.serialization, Coroutines + Flow, foreground service for recording.
+## Key tech choices
+Kotlin, Jetpack Compose + Material 3, Room, Hilt DI, Vico (charts), Navigation Compose, kotlinx.serialization, Coroutines + Flow, foreground service for recording. Future: OSMDroid (maps), ZXing (QR), Android PdfDocument (build sheet export).
 
 ## Constraints worth knowing
 - **min SDK 26** (Android 8.0); target latest stable
-- **Local-first** — fully functional with no network; no cloud dependency in v1
-- **Developable off-car** — ~90% of development and testing must work without a real adapter or car, via MockDataSource, ReplayDataSource, and the Ircama ELM327 emulator
-- **Bluetooth Classic SPP + BLE + WiFi** — ELM327 adapter communication; CompanionDeviceManager for pairing
-- **K-line rate budget** — ISO 9141-2 (E46) is ~50-100ms/round-trip; channel set must be trimmable per session
+- **Local-first** — fully functional with no network; no cloud dependency
+- **Developable off-car** — ~90% of development works without a real adapter or car
+- **K-line rate budget** — ISO 9141-2 (E46) is ~50-100ms/round-trip
 - **Data integrity** — incremental persistence during recording; crash/power-off must never lose a session
-
-## Domain glossary
-
-| Term | Definition |
-|---|---|
-| **OBD-II** | On-Board Diagnostics II — standard interface for accessing vehicle ECU data (SAE J1979) |
-| **PID** | Parameter ID — a standardized OBD-II data channel (e.g., 0x0C = RPM, 0x05 = coolant temp) |
-| **ELM327** | A common microcontroller that translates OBD-II protocols to serial AT commands over Bluetooth/WiFi |
-| **CAN** | Controller Area Network — modern OBD transport (ISO 15765-4); higher bandwidth than K-line |
-| **K-line** | ISO 9141-2 — older OBD transport used by the E46; slower polling |
-| **DTC** | Diagnostic Trouble Code — a stored fault code from the ECU |
-| **Freeze Frame** | An ECU snapshot of PID values captured at the moment a DTC was set |
-| **Operating State** | Classified window of engine operation: IDLE, CRUISE, WOT, COLD, WARM — used to gate threshold rules |
-| **Fuel Trim (STFT/LTFT)** | Short-Term / Long-Term Fuel Trim — ECU corrections to the base fuel map (closed-loop only) |
-| **Open Loop / Closed Loop** | ECU fueling modes: closed loop uses O2 feedback to trim fuel; open loop (WOT, cold start, limp) runs a fixed map |
-| **Vehicle Profile** | A JSON config per car: supported PID set, fueling strategy (MAF vs. speed-density), default rules, display config |
-| **LTTB** | Largest-Triangle-Three-Buckets — a display-decimation algorithm for rendering large time-series without aliasing |
-| **Channel Set** | The subset of PIDs actively polled during a session; trimmable to maximize sample rate on slow transports |
-
-**Avoided terms:** don't say "gauge" (the app is not a gauge display); don't say "tune" (read-only, no ECU writing); don't say "lap" or "run" (not a motorsport tool).
+- **GPS logging optional** — toggleable; battery impact considered
