@@ -23,11 +23,14 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import android.content.Context
 import com.easyobd.core.designsystem.theme.EasyOBDTheme
 import com.easyobd.feature.channels.ChannelSetScreen
 import com.easyobd.feature.charts.ChartExplorerScreen
 import com.easyobd.feature.dtc.DtcScreen
 import com.easyobd.feature.garage.GarageScreen
+import com.easyobd.feature.onboarding.OnboardingScreen
+import com.easyobd.feature.onboarding.OnboardingViewModel
 import com.easyobd.feature.recording.RecordingScreen
 import com.easyobd.feature.sessiondetail.SessionDetailScreen
 import com.easyobd.feature.sessions.SessionsScreen
@@ -35,10 +38,12 @@ import com.easyobd.feature.settings.RulesScreen
 import com.easyobd.feature.settings.SettingsScreen
 import com.easyobd.feature.trends.TrendsScreen
 import com.easyobd.navigation.EasyOBDTabs
+import androidx.lifecycle.viewmodel.compose.viewModel
 import dagger.hilt.android.AndroidEntryPoint
 
 // ── Navigation destinations ──
 sealed class Screen {
+    data object Onboarding : Screen()
     data object Tabs : Screen()
     data class SessionDetail(val sessionId: Long) : Screen()
     data class ChartExplorer(val sessionId: Long, val compareSessionId: Long? = null) : Screen()
@@ -64,7 +69,8 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun EasyOBDNavHost() {
     var currentTab by remember { mutableStateOf(EasyOBDTabs.Garage) }
-    var currentScreen by remember { mutableStateOf<Screen>(Screen.Tabs) }
+    // Start on onboarding; after completion, move to Tabs
+    var currentScreen by remember { mutableStateOf<Screen>(Screen.Onboarding) }
 
     val showBottomBar = currentScreen is Screen.Tabs
 
@@ -86,6 +92,12 @@ fun EasyOBDNavHost() {
     ) { innerPadding ->
         // Full-screen overlays (hide tabs)
         when (val screen = currentScreen) {
+            is Screen.Onboarding -> {
+                OnboardingScreen(
+                    viewModel = viewModel(),
+                    onComplete = { currentScreen = Screen.Tabs }
+                )
+            }
             is Screen.SessionDetail -> {
                 SessionDetailScreen(
                     sessionId = screen.sessionId,
