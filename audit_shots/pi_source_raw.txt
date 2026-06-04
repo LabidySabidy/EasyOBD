@@ -1,0 +1,14 @@
+﻿node.exe : [classifier-router] loaded
+At C:\Users\Kasim Alam\.npm-global\pi.ps1:22 char:14
++ ...    $input | & "node$exe"  "$basedir/node_modules/@mariozechner/pi-cod ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ([classifier-router] loaded:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+[classifier-router] {
+  skill: 'investigate-bug',
+  confidence: 0.9,
+  reasoning: 'User is asking for specific code analysis to diagnose potential issues in an Android 
+Kotlin/Jetpack-Compose app.'
+}
+SOURCE-REPORT-DONE

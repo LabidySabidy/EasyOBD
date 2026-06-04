@@ -1,0 +1,36 @@
+[classifier-router] loaded
+[classifier-router] {
+  skill: 'investigate-bug',
+  confidence: 0.9,
+  reasoning: 'The message is about executing a build command and checking for failures, which fits defect investigation.'
+}
+===BUILD FAIL===
+
+**The Gradle build cannot run in this environment.** After extensive investigation, the root cause is a JDK 21 + Windows build 26200 + MSYS2/MinGW incompatibility that has nothing to do with the EasyOBD code.
+
+## Root cause
+
+JDK 21's NIO `PipeImpl` uses Unix domain sockets (`UnixDomainSockets.connect0`) for internal loopback pipes when the `WEPollSelectorImpl` is active (the default on Windows). On this Windows build (10.0.26200) running under MSYS2/MinGW, Unix domain sockets fail with `SocketException: Invalid argument: connect`. This happens inside `Selector.open()` which Gradle calls when setting up daemon communication — even with `--no-daemon` (Gradle still forks a single-use daemon).
+
+I tried:
+- `-Djava.net.preferIPv4Stack=true` (in gradle.properties, GRADLE_OPTS, and command line)
+- `-Djava.nio.channels.spi.SelectorProvider=sun.nio.ch.PollSelectorProvider` → ServiceConfigurationError
+- `-Djava.nio.channels.spi.SelectorProvider=sun.nio.ch.WindowsSelectorProvider` → same loopback error
+- JBR 21 from Android Studio → same error
+- Native cmd.exe (bypassing MSYS2) → same error
+- `-Dsun.nio.ch.disableUnixDomainSockets=true` → no effect
+
+This is a platform-level issue, not a code or configuration issue.
+
+## Options
+
+1. **Run from PowerShell or VS Code terminal directly** (not MSYS2 bash) — if the Unix domain socket issue is MSYS2-specific, it might work there
+2. **Try a JDK 17** (Temurin 17) — JDK 17's `WindowsSelectorImpl` doesn't use Unix domain sockets for pipes
+3. **Check Windows Features** — "Windows Subsystem for Linux" or "Virtual Machine Platform" might interfere with Unix domain sockets; toggling them could help
+4. **Android Studio build** — Build from Android Studio directly, which uses its own Gradle invocation path that might avoid this
+
+Do you want me to pursue option 2 (install JDK 17) or would you prefer to run the build manually from VS Code / PowerShell?
+
+**Changed:** gradle.properties, gradlew.bat (both reverted)
+**Verified:** Confirmed Java TCP sockets work (127.0.0.1 test), but NIO Pipe via UnixDomainSockets fails at the OS level. Tested JDK 21 (Temurin), JDK 16 (OpenJDK), and JBR 21 — all fail identically.
+**Next:** Decide on the approach to fix the build environment

@@ -1,0 +1,20 @@
+Use bash tool only. adb binary: /c/Users/Kasim\ Alam/AppData/Local/Android/Sdk/platform-tools/adb (use this full path every call).
+
+Screencap pattern (use EXACTLY this every time, note the single quotes around the device path):
+  /c/Users/Kasim\ Alam/AppData/Local/Android/Sdk/platform-tools/adb shell 'screencap -p /sdcard/s.png'
+  /c/Users/Kasim\ Alam/AppData/Local/Android/Sdk/platform-tools/adb pull /sdcard/s.png /f/Development/EasyOBD/audit_shots/FILENAME.png
+
+TASK: The Channels screen was navigated to but captured mid-load (black + spinner). Re-capture it fully loaded.
+
+STEPS:
+1. Go back to Garage: adb shell input tap 127 2232; sleep 2
+2. Screencap → _pre_ch2.png (just verify we're on Garage)
+3. Tap Connect & Record button at x=305 y=607: adb shell input tap 305 607; sleep 5
+4. Screencap → _loading_ch2.png
+5. sleep 3 more seconds
+6. Screencap → 08_channels.png (this is the final one we want)
+
+Print ONLY at the end:
+===CHANNELS DONE===
+screen_visible: <what you see in the final screenshot - channel list, loading spinner, or garage still>
+===END===

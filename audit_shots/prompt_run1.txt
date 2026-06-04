@@ -1,0 +1,20 @@
+You are doing Android UI capture via adb on an emulator (1080x2400). Use your bash tool. In bash, FIRST run:
+export PATH="/c/Users/Kasim Alam/AppData/Local/Android/Sdk/platform-tools:$PATH"
+App package: com.easyobd/.MainActivity. Save all files to /f/Development/EasyOBD/audit_shots/
+
+GOAL: capture two screens, each as a PNG + a uiautomator XML dump.
+For a screen named NAME run:
+  adb shell screencap -p /sdcard/s.png && adb pull /sdcard/s.png "/f/Development/EasyOBD/audit_shots/NAME.png"
+  adb shell uiautomator dump /sdcard/u.xml && adb pull /sdcard/u.xml "/f/Development/EasyOBD/audit_shots/NAME.xml"
+
+This is a Jetpack Compose app, so uiautomator usually does NOT mark elements clickable=true. To tap something, grep the XML dump for the visible text, read its bounds="[x1,y1][x2,y2]", and tap the center with: adb shell input tap CX CY. Always sleep 2 after a tap before screencap.
+
+STEPS:
+1. Ensure app foreground: run `adb shell pidof com.easyobd` (empty = relaunch: `adb shell am start -n com.easyobd/.MainActivity` then sleep 3). If a launcher/home screen is visible, relaunch.
+2. Go to Sessions tab: `adb shell input tap 403 2232` ; sleep 2
+3. Open first session card: `adb shell input tap 540 465` ; sleep 2. You should land on a "SESSION #5" detail screen with 4 doorway cards in a 2x2 grid under an "EXPLORE" label: CHARTS (top-left), DIAGNOSTICS (top-right), COMPARE (bottom-left), EXPORT (bottom-right).
+4. Tap the CHARTS / "Chart Explorer" doorway (top-left, ~x=285 y=1460). A naive center tap may NOT navigate. Verify by screenshotting and checking the screen changed (should show stacked line charts / a cursor readout, NOT the "SESSION #5"/"EXPLORE" layout). If it did not navigate, dump XML, find the "Chart Explorer" text bounds, and try a few points inside that card (e.g. on the "Chart Explorer" label, or 285,1500) until it navigates. Once on the charts screen, capture it as "charts".
+5. Go BACK: `adb shell input keyevent KEYCODE_BACK` ; sleep 2. Confirm you are back on SESSION #5.
+6. Tap the DIAGNOSTICS / "DTC & Freeze" doorway (top-right, ~793,1460), same verify-and-retry approach. It should show DTC codes (P1101 / P0171) and a freeze-frame grid. Capture as "dtc".
+
+REPORT BACK: for "charts" and "dtc", state whether navigation succeeded, the exact tap coordinates that worked, and confirm both .png and .xml were saved. If a doorway would not navigate after several tries, say so. Do NOT analyze visual design — just capture and report facts.

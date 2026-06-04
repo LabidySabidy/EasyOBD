@@ -1,0 +1,16 @@
+Code analysis only. Do NOT touch any device/emulator/adb. Use your bash tool with grep/rg and read files. Repo root: F:\Development\EasyOBD (in your bash tool that path is /f/Development/EasyOBD). Android Kotlin/Jetpack-Compose app, modules under feature/ and core/.
+
+Do NOT write any files. Your FINAL message (stdout) must BE the report, between the exact markers shown below. For every answer include a real file:line and a SHORT quoted code snippet as evidence; if you cannot find something, write NOT FOUND. Grep surgically; do not dump whole files.
+
+Q1 CHART COLORS: Find the stacked chart / Chart Explorer composable (search feature/charts and feature/sessiondetail for things like LineChart, drawLine, Path, series, ChartRpm/ChartThr/ChartClt/ChartMaf/ChartSpd). Decide: do the series get DISTINCT per-channel colors, or is one single color used for all lines? Quote the color assignment.
+
+Q2 DOORWAYS: In feature/sessiondetail, find the Session Detail composable that renders the 4 doorway cards (Charts, Diagnostics/DTC, Compare, Export). For EACH, does it have a real onClick/clickable that navigates (and to where), or NONE/TODO/disabled? Also: are any gated on sample count (only clickable if samples > 0)? On the live app tapping these does nothing — explain why from the code. Quote the onClick/clickable lines.
+
+Q3 TRENDS CHIP: In feature/trends, find where the header chip/vehicle label text is set. Is it the vehicle NAME (e.g. "E46 330i") or a raw id / "Vehicle #<id>"? Quote it.
+
+Output EXACTLY this shape (keep it under 25 lines total):
+===REPORT START===
+Q1 chart colors: PASS distinct | FAIL all-one-color — <file:line> — "<quote>"
+Q2 doorways: Charts=<target|NONE>, DTC=<...>, Compare=<...>, Export=<...>; gated_on_samples=<yes:detail|no> — <file:line refs>
+Q3 trends chip: PASS name | FAIL id — <file:line> — "<quote>"
+===REPORT END===

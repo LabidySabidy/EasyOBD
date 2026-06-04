@@ -1,0 +1,12 @@
+Use bash tool. Working directory: /f/Development/EasyOBD
+
+Run: ./gradlew :feature:sessiondetail:compileDebugKotlin :feature:trends:compileDebugKotlin :feature:channels:compileDebugKotlin :feature:recording:compileDebugKotlin 2>&1 | tail -30
+
+If it succeeds (no error), print:
+===BUILD OK===
+===END===
+
+If it fails, print:
+===BUILD FAIL===
+<paste the last 20 lines of output>
+===END===

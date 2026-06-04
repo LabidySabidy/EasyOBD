@@ -1,0 +1,15 @@
+You are a code-analysis assistant. Do NOT use adb or touch any device/emulator. Use read/grep/find/ls tools only. Repo root: /f/Development/EasyOBD (Windows F:\Development\EasyOBD). Android Kotlin/Jetpack-Compose app; modules under feature/ and core/.
+
+Answer 3 questions by reading source. Be fast and surgical — don't read whole large files, grep to the relevant lines.
+
+Q1 (chart series colors): Find the Chart Explorer / stacked-charts composable (look in feature/charts and feature/sessiondetail). Determine whether the stacked line series use DISTINCT colors per channel (RPM, Throttle/THR, Coolant/CLT, MAF, Speed/SPD) — look for tokens like ChartRpm, ChartThr, ChartClt, ChartMaf, ChartSpd (defined in core/designsystem/theme/Color.kt) being mapped per-series — OR whether every series uses one single color (e.g. all blue / one primary). Quote the exact color-assignment line(s) with file:line.
+
+Q2 (session-detail doorways): Find the Session Detail screen composable (feature/sessiondetail). It renders 4 "doorway" cards: Charts, Diagnostics(DTC), Compare, Export. For EACH card determine whether it has a working onClick that navigates somewhere, vs no click handler / disabled / TODO / commented-out. ALSO check whether any are gated on sample count (e.g. only clickable when session.sampleCount > 0 / samples not empty). This matters: on the running app, tapping these doorways does nothing. Quote the onClick / clickable / navigation lines with file:line.
+
+Q3 (trends chip name): In feature/trends, find where the header chip / vehicle label text is set. Confirm it uses the vehicle NAME/displayName (e.g. "E46 330i") and NOT a raw id or "Vehicle #<id>". Quote the line with file:line.
+
+OUTPUT CONTRACT: Write findings to /f/Development/EasyOBD/audit_shots/REPORT_source.md as compact markdown, MAX 25 lines:
+## Q1 chart colors: <PASS distinct | FAIL all-one-color> — file:line — short quote
+## Q2 doorways: Charts=<navTarget|NONE>, DTC=<...>, Compare=<...>, Export=<...>; gated_on_samples=<yes:detail|no> — file:line refs
+## Q3 trends chip: <PASS name | FAIL id> — file:line — short quote
+After writing the file, print ONLY "SOURCE-REPORT-DONE" to stdout. Keep all other stdout minimal.

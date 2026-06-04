@@ -1,0 +1,26 @@
+Use bash tool only. adb is at /c/Users/Kasim Alam/AppData/Local/Android/Sdk/platform-tools/adb — use full path every time.
+App package: com.easyobd. Save all files to /f/Development/EasyOBD/audit_shots/
+
+Screencap helper (use exactly this pattern every time):
+  /c/Users/Kasim\ Alam/AppData/Local/Android/Sdk/platform-tools/adb shell 'screencap -p /sdcard/s.png'
+  /c/Users/Kasim\ Alam/AppData/Local/Android/Sdk/platform-tools/adb pull /sdcard/s.png /f/Development/EasyOBD/audit_shots/NAME.png
+
+TASK: Capture the "Channels" configuration screen. It is reached via Garage → "Connect & Record" amber button.
+
+STEPS:
+1. Verify app is running: adb shell pidof com.easyobd — if empty, relaunch with:
+   adb shell am start -n com.easyobd/.MainActivity; sleep 3
+2. Tap Garage tab: adb shell input tap 127 2232; sleep 2
+3. Screencap + pull as "_pre_channels.png"
+4. The Garage hero card has a "Connect & Record" amber button. From previous screenshots its center is around x=305, y=607. Tap it: adb shell input tap 305 607; sleep 3
+5. Screencap + pull as "08_channels.png"
+6. Check if it navigated away from Garage (different screen title). If still on Garage, dump XML:
+   adb shell 'uiautomator dump /sdcard/u.xml'; adb pull /sdcard/u.xml /f/Development/EasyOBD/audit_shots/ui_channels.xml
+   Then find the button text (look for "CONNECT" or "Record") in the XML, read its bounds="[x1,y1][x2,y2]", compute center, tap that center; sleep 3; screencap again as "08_channels.png"
+
+OUTPUT (print exactly this after finishing):
+===CHANNELS DONE===
+navigated: yes|no
+tap_coords: X,Y
+file_saved: 08_channels.png yes|no
+===END===
