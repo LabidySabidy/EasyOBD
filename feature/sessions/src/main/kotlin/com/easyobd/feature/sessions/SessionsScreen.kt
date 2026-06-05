@@ -244,16 +244,21 @@ fun SessionsScreen(
         if (uiState.recordingPhase != RecordingManager.Phase.RECORDING) {
             Button(
                 onClick = {
-                    viewModel.startConnectAndRecord(
-                        adapterAddress = "10.0.2.2:35000",
-                        vehicleId = uiState.selectedVehicleId
-                            ?: uiState.vehicles.keys.firstOrNull() ?: return@Button,
-                        channels = setOf(
+                    val vehicleId = uiState.selectedVehicleId
+                        ?: uiState.vehicles.keys.firstOrNull() ?: return@Button
+                    // Derive channels from vehicle profile, fall back to default diagnostic set
+                    val vehicle = uiState.vehicles[vehicleId]
+                    val channels = parseChannelSet(vehicle?.defaultChannelsJson)
+                        ?: setOf(
                             com.easyobd.model.Pid.RPM,
                             com.easyobd.model.Pid.COOLANT_TEMP,
                             com.easyobd.model.Pid.VEHICLE_SPEED,
                             com.easyobd.model.Pid.THROTTLE_POSITION
                         )
+                    viewModel.startConnectAndRecord(
+                        adapterAddress = vehicle?.adapterAddress ?: "10.0.2.2:35000",
+                        vehicleId = vehicleId,
+                        channels = channels
                     )
                     onStartRecording()
                 },
@@ -432,3 +437,19 @@ private fun formatElapsed(ms: Long): String {
 
 private fun formatTimestamp(ms: Long): String =
     SimpleDateFormat("MMM d", Locale.getDefault()).format(Date(ms))
+
+/** Parse defaultChannelsJson (comma-separated PID names) into a Set<Pid>. Returns null if json is null/empty. */
+private fun parseChannelSet(json: String?): Set<com.easyobd.model.Pid>? {
+    if (json.isNullOrBlank()) return null
+    return try {
+        json.trim('[', ']', '"', ' ')
+            .split(",")
+            .mapNotNull { name ->
+                try { com.easyobd.model.Pid.valueOf(name.trim()) } catch (_: Exception) { null }
+            }
+            .toSet()
+            .ifEmpty { null }
+    } catch (_: Exception) {
+        null
+    }
+}

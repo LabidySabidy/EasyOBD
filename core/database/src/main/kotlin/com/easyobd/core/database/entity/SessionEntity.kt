@@ -42,5 +42,12 @@ data class SessionEntity(
     val sampleCount: Int = 0,
 
     @ColumnInfo(name = "channel_set_json")
-    val channelSetJson: String = "[]"  // JSON-encoded List<Pid>
+    val channelSetJson: String = "[]",  // JSON-encoded List<Pid>
+
+    // PRD v2.0 E5 — spec cross-links (null until Phase 3 spec tables exist)
+    @ColumnInfo(name = "alignment_spec_id")
+    val alignmentSpecId: Long? = null,
+
+    @ColumnInfo(name = "suspension_spec_id")
+    val suspensionSpecId: Long? = null
 )

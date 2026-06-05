@@ -1,5 +1,15 @@
 # Progress — EasyOBD
 
+
+
+<!-- session-in-progress:start=2026-06-04T21:20:35.014Z -->
+## 2026-06-05 04:29 — That's not something I can adjust from here — I don't have access to whatever vo... _(in progress)_
+That's not something I can adjust from here — I don't have access to whatever voice/wake-word tool you're using. If it's a pi setting, check `~/.pi/agent/` or the pi docs for any voice trigger sensitivity configs. If it's something else (Windows voice access, a separate app), you'll need to find its settings directly.
+
+Want to get back to the EasyOBD work?
+<!-- end-session-in-progress -->
+## 2026-06-04 18:39 — **Next:** Ready to start Phase 1 remaining work — connection profiles (T-073) is...
+**Next:** Ready to start Phase 1 remaining work — connection profiles (T-073) is the natural entry point. 45 actionable tasks across 5 phases, all with `Done when:` criteria and clear scope boundaries.
 ## 2026-06-04 18:00 — PRD v2.0 integrated into planning docs
 Reviewed PRD_v2.md (918 lines). Updated VISION.md (5 feature pillars, 24 modules), PLAN.md (5 phases mapped to current state), TASKS.md (45 new tasks T-073–T-117), and CLAUDE.md (new modules + remaining work). Phase 0 complete, Phase 1 ~80%, Phase 2 ~40%, Phases 3-5 at 0%.
 

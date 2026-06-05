@@ -123,9 +123,18 @@ class SessionsViewModel @Inject constructor(
         vehicleId: Long,
         channels: Set<Pid>
     ) {
+        // Derive connection config from active vehicle's connection profile.
+        // Falls back to emulator loopback if no profile configured.
+        val vehicle = _uiState.value.vehicles[vehicleId]
+        val address = vehicle?.adapterAddress ?: adapterAddress
+        val transport = when (vehicle?.adapterType) {
+            "BT_CLASSIC" -> Transport.BLUETOOTH_SPP
+            "BLE" -> Transport.BLUETOOTH_BLE
+            else -> Transport.WIFI
+        }
         val config = AdapterConfig(
-            address = adapterAddress,
-            transport = Transport.WIFI
+            address = address,
+            transport = transport
         )
         recordingManager.connect(config)
         // The UI will observe recordingPhase → CONNECTED, then auto-start

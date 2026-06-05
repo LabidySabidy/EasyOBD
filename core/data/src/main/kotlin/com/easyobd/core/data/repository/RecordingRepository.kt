@@ -46,12 +46,19 @@ class RecordingRepository @Inject constructor(
      * Start a new recording session. Creates the session row and starts
      * the auto-flush timer. Returns the new session ID.
      */
-    suspend fun startSession(vehicleId: Long, channels: List<Pid>): Long {
+    suspend fun startSession(
+        vehicleId: Long,
+        channels: List<Pid>,
+        alignmentSpecId: Long? = null,
+        suspensionSpecId: Long? = null
+    ): Long {
         val channelJson = channels.joinToString(",") { it.name }
         val session = SessionEntity(
             vehicleId = vehicleId,
             startedAt = System.currentTimeMillis(),
-            channelSetJson = "[$channelJson]"
+            channelSetJson = "[$channelJson]",
+            alignmentSpecId = alignmentSpecId,
+            suspensionSpecId = suspensionSpecId
         )
         sessionId = sessionDao.insert(session)
         totalCount = 0
