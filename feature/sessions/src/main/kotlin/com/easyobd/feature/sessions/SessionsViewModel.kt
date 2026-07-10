@@ -9,6 +9,7 @@ import com.easyobd.core.data.repository.RecordingManager
 import com.easyobd.core.data.repository.SessionRepository
 import com.easyobd.core.data.repository.VehicleRepository
 import com.easyobd.model.AdapterConfig
+import com.easyobd.model.AppLogger
 import com.easyobd.model.Pid
 import com.easyobd.model.Transport
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -33,7 +34,8 @@ class SessionsViewModel @Inject constructor(
     private val sessionRepository: SessionRepository,
     private val vehicleRepository: VehicleRepository,
     private val readingDao: ReadingDao,
-    val recordingManager: RecordingManager
+    val recordingManager: RecordingManager,
+    private val logger: AppLogger
 ) : ViewModel() {
 
     data class UiState(
@@ -132,6 +134,7 @@ class SessionsViewModel @Inject constructor(
             "BLE" -> Transport.BLUETOOTH_BLE
             else -> Transport.WIFI
         }
+        logger.log("UI", "Record requested — address=$address transport=$transport channels=${channels.map { it.name }}")
         val config = AdapterConfig(
             address = address,
             transport = transport
@@ -164,6 +167,10 @@ class SessionsViewModel @Inject constructor(
         viewModelScope.launch {
             sessionRepository.deleteById(id)
         }
+    }
+
+    fun logPermissionDenied() {
+        logger.log("UI", "Bluetooth permission denied by user")
     }
 
     data class SessionWithVehicle(

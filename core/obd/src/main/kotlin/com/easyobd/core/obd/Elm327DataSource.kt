@@ -1,5 +1,6 @@
 package com.easyobd.core.obd
 
+import android.content.Context
 import com.easyobd.core.obd.transport.ElmTransport
 import com.easyobd.model.AdapterConfig
 import com.easyobd.model.ConnectionInfo
@@ -29,7 +30,8 @@ import kotlin.time.Duration
  * Supports Bluetooth SPP and WiFi transports.
  */
 class Elm327DataSource(
-    private val transportFactory: (AdapterConfig) -> ElmTransport
+    private val transportFactory: (AdapterConfig, Context) -> ElmTransport,
+    private val context: Context
 ) : VehicleDataSource {
 
     private val _connectionState = MutableStateFlow<ConnectionState>(ConnectionState.Disconnected)
@@ -44,7 +46,7 @@ class Elm327DataSource(
         _connectionState.value = ConnectionState.Connecting
 
         return try {
-            val t = transportFactory(config)
+            val t = transportFactory(config, context)
             transport = t
 
             t.connect().getOrThrow()

@@ -1,12 +1,16 @@
 package com.easyobd.core.data.repository
 
+import android.content.Context
+import android.content.Intent
 import android.util.Log
 import com.easyobd.core.database.entity.ReadingEntity
 import com.easyobd.core.obd.VehicleDataSource
 import com.easyobd.model.AdapterConfig
+import com.easyobd.model.AppLogger
 import com.easyobd.model.ConnectionState
 import com.easyobd.model.Pid
 import com.easyobd.model.Reading
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -32,7 +36,9 @@ import kotlin.time.Duration.Companion.milliseconds
 @Singleton
 class RecordingManager @Inject constructor(
     private val dataSource: VehicleDataSource,
-    private val recordingRepository: RecordingRepository
+    private val recordingRepository: RecordingRepository,
+    @ApplicationContext private val appContext: Context,
+    private val logger: AppLogger
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var recordJob: Job? = null
@@ -51,19 +57,24 @@ class RecordingManager @Inject constructor(
             return
         }
 
+        logger.log("CONNECT", "Attempting ${config.transport} to ${config.address}")
         _state.value = _state.value.copy(phase = Phase.CONNECTING)
 
         scope.launch {
             val result = dataSource.connect(config)
             if (result.isSuccess) {
+                val info = result.getOrNull()
+                logger.log("CONNECT", "OK — protocol=${info?.protocol}")
                 _state.value = _state.value.copy(
                     phase = Phase.CONNECTED,
-                    connectionInfo = result.getOrNull()
+                    connectionInfo = info
                 )
             } else {
+                val err = result.exceptionOrNull()?.message ?: "unknown"
+                logger.log("CONNECT", "FAIL — $err")
                 _state.value = _state.value.copy(
                     phase = Phase.ERROR,
-                    errorMessage = result.exceptionOrNull()?.message
+                    errorMessage = err
                 )
             }
         }
@@ -76,7 +87,12 @@ class RecordingManager @Inject constructor(
     fun startRecording(vehicleId: Long, channels: Set<Pid>, intervalHint: Duration) {
         if (_state.value.phase != Phase.CONNECTED) return
 
+        logger.log("RECORD", "Start — vehicleId=$vehicleId channels=${channels.map { it.name }}")
         _state.value = _state.value.copy(phase = Phase.RECORDING)
+
+        // Start foreground service so recording survives backgrounding
+        val serviceIntent = Intent().setClassName(appContext, RECORD_SERVICE_CLASS)
+        appContext.startForegroundService(serviceIntent)
 
         recordJob = scope.launch {
             try {
@@ -103,6 +119,7 @@ class RecordingManager @Inject constructor(
             } catch (e: CancellationException) {
                 // Normal stop — don't set error
             } catch (e: Exception) {
+                logger.log("RECORD", "ERROR — ${e.message}")
                 _state.value = _state.value.copy(
                     phase = Phase.ERROR,
                     errorMessage = e.message
@@ -113,8 +130,11 @@ class RecordingManager @Inject constructor(
 
     /** Stop recording. Flushes remaining buffer and finalizes the session. */
     fun stopRecording() {
+        logger.log("RECORD", "Stop — sessionId=${_state.value.sessionId} samples=${_state.value.sampleCount}")
         recordJob?.cancel()
         recordJob = null
+
+        stopRecordService()
 
         scope.launch {
             recordingRepository.stopSession()
@@ -124,9 +144,11 @@ class RecordingManager @Inject constructor(
 
     /** Disconnect from the adapter and reset to IDLE. */
     fun disconnect() {
+        logger.log("CONNECT", "Disconnect")
         recordJob?.cancel()
         recordJob = null
 
+        stopRecordService()
         dataSource.disconnect()
 
         scope.launch {
@@ -149,4 +171,13 @@ class RecordingManager @Inject constructor(
     )
 
     enum class Phase { IDLE, CONNECTING, CONNECTED, RECORDING, ERROR }
+
+    private fun stopRecordService() {
+        val intent = Intent().setClassName(appContext, RECORD_SERVICE_CLASS)
+        appContext.stopService(intent)
+    }
+
+    companion object {
+        private const val RECORD_SERVICE_CLASS = "com.easyobd.service.RecordService"
+    }
 }

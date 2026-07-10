@@ -1,5 +1,11 @@
 package com.easyobd.feature.sessions
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -25,10 +31,12 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.content.ContextCompat
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.easyobd.core.data.repository.RecordingManager
@@ -48,6 +56,56 @@ fun SessionsScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val sessions by viewModel.filteredSessions.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+
+    // Required Bluetooth permissions vary by Android version
+    val requiredPermissions = remember {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            arrayOf(Manifest.permission.BLUETOOTH_SCAN, Manifest.permission.BLUETOOTH_CONNECT)
+        } else {
+            arrayOf(Manifest.permission.ACCESS_FINE_LOCATION)
+        }
+    }
+
+    fun hasBluetoothPermissions(): Boolean {
+        return requiredPermissions.all {
+            ContextCompat.checkSelfPermission(context, it) == PackageManager.PERMISSION_GRANTED
+        }
+    }
+
+    // Capture the connection logic so the permission callback can invoke it after grant
+    val onRecordRequested = remember(uiState.selectedVehicleId, uiState.vehicles) {
+        {
+            val vehicleId = uiState.selectedVehicleId
+                ?: uiState.vehicles.keys.firstOrNull() ?: return@remember
+            val vehicle = uiState.vehicles[vehicleId]
+            val channels = parseChannelSet(vehicle?.defaultChannelsJson)
+                ?: setOf(
+                    com.easyobd.model.Pid.RPM,
+                    com.easyobd.model.Pid.COOLANT_TEMP,
+                    com.easyobd.model.Pid.VEHICLE_SPEED,
+                    com.easyobd.model.Pid.THROTTLE_POSITION
+                )
+            viewModel.startConnectAndRecord(
+                adapterAddress = vehicle?.adapterAddress ?: "10.0.2.2:35000",
+                vehicleId = vehicleId,
+                channels = channels
+            )
+            onStartRecording()
+        }
+    }
+
+    val permissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) { grants ->
+        val allGranted = grants.values.all { it }
+        if (allGranted) {
+            onRecordRequested()
+        } else {
+            Toast.makeText(context, "Bluetooth permission required to connect", Toast.LENGTH_SHORT).show()
+            viewModel.logPermissionDenied()
+        }
+    }
 
     val pulseAlpha by rememberInfiniteTransition().animateFloat(
         initialValue = 0.3f, targetValue = 1f,
@@ -244,23 +302,11 @@ fun SessionsScreen(
         if (uiState.recordingPhase != RecordingManager.Phase.RECORDING) {
             Button(
                 onClick = {
-                    val vehicleId = uiState.selectedVehicleId
-                        ?: uiState.vehicles.keys.firstOrNull() ?: return@Button
-                    // Derive channels from vehicle profile, fall back to default diagnostic set
-                    val vehicle = uiState.vehicles[vehicleId]
-                    val channels = parseChannelSet(vehicle?.defaultChannelsJson)
-                        ?: setOf(
-                            com.easyobd.model.Pid.RPM,
-                            com.easyobd.model.Pid.COOLANT_TEMP,
-                            com.easyobd.model.Pid.VEHICLE_SPEED,
-                            com.easyobd.model.Pid.THROTTLE_POSITION
-                        )
-                    viewModel.startConnectAndRecord(
-                        adapterAddress = vehicle?.adapterAddress ?: "10.0.2.2:35000",
-                        vehicleId = vehicleId,
-                        channels = channels
-                    )
-                    onStartRecording()
+                    if (hasBluetoothPermissions()) {
+                        onRecordRequested()
+                    } else {
+                        permissionLauncher.launch(requiredPermissions)
+                    }
                 },
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
