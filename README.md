@@ -146,7 +146,7 @@ python ELM327-emulator/elm_emulator.py
 
 | Garage | Sessions | Charts | Settings |
 |---|---|---|---|
-| ![Garage](screenshot.png) | ![Sessions](screenshot_sessions.png) | ![Charts](session_charts1.png) | ![Settings](screenshot_settings.png) |
+| ![Garage](screenshots/garage.png) | ![Sessions](screenshots/sessions.png) | ![Charts](screenshots/charts.png) | ![Settings](screenshots/settings.png) |
 
 ---
 
